@@ -12,8 +12,9 @@ import (
 	"time"
 
 	"github.com/Zedran/neng"
-	"github.com/redis/go-redis/v9"
-	"github.com/redis/go-redis/v9/maintnotifications"
+	goredis "github.com/redis/go-redis/v9"
+
+	"github.com/czras/insider/pkg/redis"
 )
 
 const (
@@ -27,7 +28,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	rc := createRedisClient()
+	rc := redis.CreateClient(redisAddr)
 	defer rc.Close()
 
 	pong := rc.Ping(ctx)
@@ -66,18 +67,7 @@ func messageCount() int {
 	return count
 }
 
-func createRedisClient() *redis.Client {
-	return redis.NewClient(&redis.Options{
-		Addr: redisAddr,
-		// eliminate info log via
-		// https://github.com/redis/go-redis/issues/3536#issuecomment-3449792377
-		MaintNotificationsConfig: &maintnotifications.Config{
-			Mode: maintnotifications.ModeDisabled,
-		},
-	})
-}
-
-func addMessageToStream(ctx context.Context, rc *redis.Client) {
+func addMessageToStream(ctx context.Context, rc *goredis.Client) {
 	gen, _ := neng.DefaultGenerator(nil)
 	phrase, _ := gen.Phrase("%tn %Nv the %ta %tn.")
 	if len(phrase) > contentLimit {
@@ -91,7 +81,7 @@ func addMessageToStream(ctx context.Context, rc *redis.Client) {
 		"phone_number": phone_number,
 	}
 
-	resp := rc.XAdd(ctx, &redis.XAddArgs{
+	resp := rc.XAdd(ctx, &goredis.XAddArgs{
 		Stream: streamKey,
 		ID:     "*",
 		Values: message,
