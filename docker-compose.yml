@@ -1,4 +1,10 @@
 services:
+  service:
+    build: .
+    ports:
+      - 8888:8888
+    environment:
+      INSIDER_REDIS_ADDR: "redis:6379"
   redis:
     image: "redis:8.2.3"
     ports:
