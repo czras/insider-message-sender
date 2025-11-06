@@ -1,3 +1,5 @@
+Redis and the service can be deployed with running `docker-compose up`.
+
 # Generate messages
 
 To generate messages compile the generator with:
@@ -12,4 +14,11 @@ Then every 100 milliseconds it will create a random message to a random phone nu
 By default ten messages are generated.
 If you would like to stop the generator simply send a SIGTERM/SIGINT signal or hit Ctrl+C.
 
-A Redis deployment is available with running `docker-compose up`.
+# Service
+
+The message processing status can be checked with a GET request to `/toggle`.
+
+It can be changed by sending a POST request to `/toggle`.
+
+A GET request to the `/listSent` endpoint will return the list of sent messages.
+ 

@@ -45,6 +45,7 @@ func main() {
 	server := http.Server{Addr: address}
 
 	http.Handle("/toggle", app.ToggleHandler{Processor: p})
+	http.Handle("/listSent", app.ListHandler{Redis: rc})
 
 	go func() {
 		if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
