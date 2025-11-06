@@ -21,4 +21,19 @@ The message processing status can be checked with a GET request to `/toggle`.
 It can be changed by sending a POST request to `/toggle`.
 
 A GET request to the `/listSent` endpoint will return the list of sent messages.
- 
+
+# webhook.site
+
+As the webhook.site has a limitof max 100 requests, here is a howto how to create a new one:
+The webhook response is:
+
+```
+{
+  "status": "Accepted",
+  "messageId": "$request.uuid$"
+}
+```
+
+The status code should be changed to 202 also, as per the requirements.
+
+The webhook.site URL needs to be changed in the Dockerfile's `INSIDER_SENDER_WEBHOOK` environment variable.
