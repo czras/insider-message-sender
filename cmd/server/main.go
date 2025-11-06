@@ -2,9 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log"
+	"net/http"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/spf13/viper"
 
@@ -17,8 +21,10 @@ func main() {
 	defer stop()
 
 	viper.SetEnvPrefix("insider")
+	viper.SetDefault("port", 8080)
 	viper.AutomaticEnv()
 
+	port := viper.GetInt("port")
 	redisAddr := viper.GetString("redis_addr")
 	webhook := viper.GetString("sender_webhook")
 
@@ -33,7 +39,29 @@ func main() {
 	p := &app.Processor{Redis: rc, Destination: webhook}
 	p.Start()
 
+	address := fmt.Sprintf(":%d", port)
+	log.Println("listening on " + address)
+
+	server := http.Server{Addr: address}
+
+	http.Handle("/toggle", app.ToggleHandler{Processor: p})
+
+	go func() {
+		if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("HTTP server error: %v", err)
+		}
+		log.Println("Stopped serving new connections.")
+	}()
+
 	<-ctx.Done()
 
 	p.Stop()
+
+	shutdownCtx, shutdownRelease := context.WithTimeout(context.Background(), 10*time.Second)
+	defer shutdownRelease()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Fatalf("HTTP shutdown error: %v", err)
+	}
+	log.Println("Graceful shutdown complete.")
 }

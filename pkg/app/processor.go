@@ -7,6 +7,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -26,6 +27,7 @@ type Processor struct {
 	Redis       *redis.Client
 	Destination string
 	hc          http.Client
+	wg          sync.WaitGroup
 }
 
 func (p *Processor) Start() {
@@ -38,7 +40,7 @@ func (p *Processor) Start() {
 	p.ticker = time.NewTicker(fetchInterval)
 
 	log.Println("Starting...")
-	go p.process()
+	p.wg.Go(p.process)
 }
 
 func (p *Processor) Stop() {
@@ -50,6 +52,7 @@ func (p *Processor) Stop() {
 	log.Println("Stopping...")
 
 	close(p.done)
+	p.wg.Wait()
 }
 
 func (p *Processor) process() {
