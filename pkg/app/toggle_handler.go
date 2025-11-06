@@ -4,11 +4,14 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sync"
 )
 
 type ToggleHandler struct {
 	Processor *Processor
 }
+
+var mutex sync.Mutex
 
 func (h ToggleHandler) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	if req.Method != "GET" && req.Method != "HEAD" && req.Method != "POST" {
@@ -18,11 +21,13 @@ func (h ToggleHandler) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	}
 
 	if req.Method == "POST" {
+		mutex.Lock()
 		if h.Processor.ticker != nil {
 			h.Processor.Stop()
 		} else {
 			h.Processor.Start()
 		}
+		mutex.Unlock()
 	}
 
 	w.Header().Add("Content-Type", "application/json")
